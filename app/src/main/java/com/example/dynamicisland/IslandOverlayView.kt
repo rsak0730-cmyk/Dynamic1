@@ -37,6 +37,7 @@ class IslandOverlayView(context: Context) : View(context) {
     private var curvature = 28
     private var activeExpansionSpring: SpringAnimation? = null
     var onReplyRequested: (() -> Unit)? = null
+    var onWindowExpansionChanged: ((Boolean) -> Unit)? = null
 
     init { isClickable = true }
 
@@ -58,7 +59,12 @@ class IslandOverlayView(context: Context) : View(context) {
         activeExpansionSpring = SpringAnimation(this, EXPANSION_PROPERTY).apply {
             spring = SpringForce(targetExpansion).setDampingRatio(0.72f).setStiffness(SpringForce.STIFFNESS_MEDIUM)
             addUpdateListener { _, value, _ -> expansion = value.coerceIn(0f, 1f); invalidate() }
+            addEndListener { _, _, _, canceled ->
+                if (!canceled && targetExpansion <= 0.5f) onWindowExpansionChanged?.invoke(false)
+            }
             start()
+        }
+        if (targetExpansion > 0.5f) onWindowExpansionChanged?.invoke(true)
         }
     }
 
@@ -87,7 +93,7 @@ class IslandOverlayView(context: Context) : View(context) {
         drawContent(canvas, RectF(left, top, right, top + h), expansion, density)
         canvas.restore()
         if (primary.mode == IslandMode.MEDIA && expansion < 0.5f) postInvalidateOnAnimation()
-        if (secondary != null && expansion < 0.5f) drawSecondary(canvas, cx + w / 2f + 8f * density, cy, 26f * density, secondary!!, density)
+        if (secondary != null && expansion < 0.5f) drawSecondary(canvas, cx + w / 2f - 4f * density, cy, 26f * density, secondary!!, density)
         if (primary.mode == IslandMode.IDLE && expansion < 0.1f) {
             paint.color = Color.rgb(10,10,10); canvas.drawCircle(cx - w/2f + 22f*density, cy, 4f*density, paint)
             canvas.drawCircle(cx + w/2f - 22f*density, cy, 4f*density, paint)
@@ -140,7 +146,9 @@ class IslandOverlayView(context: Context) : View(context) {
                 val dy=ev.y-downY
                 if(abs(dy)>8f*resources.displayMetrics.density){
                     val travel=220f*resources.displayMetrics.density
+                    val previous=expansion
                     expansion=(downExpansion+dy/travel).coerceIn(0f,1f)
+                    if(previous<=0.5f&&expansion>0.5f)onWindowExpansionChanged?.invoke(true)
                     invalidate()
                 }
                 lastY=ev.y
