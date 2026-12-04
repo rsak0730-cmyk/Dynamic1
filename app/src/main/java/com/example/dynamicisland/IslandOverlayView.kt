@@ -65,7 +65,6 @@ class IslandOverlayView(context: Context) : View(context) {
             start()
         }
         if (targetExpansion > 0.5f) onWindowExpansionChanged?.invoke(true)
-        }
     }
 
     override fun onDraw(canvas: Canvas) {
