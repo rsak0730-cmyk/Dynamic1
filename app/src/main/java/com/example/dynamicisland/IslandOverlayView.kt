@@ -37,6 +37,7 @@ class IslandOverlayView(context: Context) : View(context) {
     private var curvature = 28
     private var activeExpansionSpring: SpringAnimation? = null
     var onReplyRequested: (() -> Unit)? = null
+    var onTimerAction: ((Boolean) -> Unit)? = null
     var onWindowExpansionChanged: ((Boolean) -> Unit)? = null
 
     init { isClickable = true }
@@ -107,12 +108,12 @@ class IslandOverlayView(context: Context) : View(context) {
             IslandMode.IDLE -> { if (e < 0.5f) drawText(c, "", r.centerX(), r.centerY(), 1f, 12f*d) }
             IslandMode.MEDIA -> {
                 if (iconAlpha > 0) { primary.icon?.let { b -> c.drawBitmap(b, null, RectF(r.left+8*d,r.top+5*d,r.left+26*d,r.top+23*d), paintWithAlpha(iconAlpha)) }; drawEqualizer(c, r.right-42*d, r.centerY(), primary.accent, iconAlpha, d) }
-                if (expandedAlpha > 0) { primary.icon?.let { b -> c.drawBitmap(b, null, RectF(r.left+14*d,r.top+14*d,r.left+112*d,r.top+112*d), paintWithAlpha(expandedAlpha)) }; drawText(c, primary.title.ifBlank { "Now Playing" }, r.left+126*d, r.top+38*d, expandedAlpha, 19*d, true); drawText(c, primary.subtitle, r.left+126*d, r.top+62*d, expandedAlpha, 13*d); drawProgress(c,r.left+126*d,r.top+84*d,r.right-18*d,primary.progress,primary.accent,expandedAlpha,d); drawMediaControls(c,r.centerX(),r.bottom-52*d,expandedAlpha,d) }
+                if (expandedAlpha > 0) { primary.icon?.let { b -> c.drawBitmap(b, null, RectF(r.left+14*d,r.top+14*d,r.left+112*d,r.top+112*d), paintWithAlpha(expandedAlpha)) }; drawText(c, primary.title.ifBlank { "Now Playing" }, r.left+126*d, r.top+38*d, expandedAlpha, 19*d, true); drawText(c, primary.subtitle, r.left+126*d, r.top+62*d, expandedAlpha, 13*d); drawProgress(c,r.left+126*d,r.top+84*d,r.right-18*d,primary.progress,primary.accent,expandedAlpha,d); drawMediaControls(c,r.centerX(),r.bottom-52*d,expandedAlpha,d,primary.isPlaying) }
             }
             IslandMode.CALL -> {
-                drawCircleAvatar(c, primary.icon, r.left+24*d,r.centerY(),9*d,iconAlpha,d); drawText(c, if(primary.title.isBlank()) "Call" else primary.title, r.left+40*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){ drawText(c, primary.title,r.left+20*d,r.top+32*d,expandedAlpha,22*d,true); drawText(c,primary.subtitle,r.left+20*d,r.top+58*d,expandedAlpha,15*d); drawButton(c,r.left+20*d,r.bottom-56*d,r.left+105*d,r.bottom-18*d,"Decline",Color.rgb(255,69,58),expandedAlpha,d); drawButton(c,r.right-105*d,r.bottom-56*d,r.right-20*d,r.bottom-18*d,"Accept",Color.rgb(48,209,88),expandedAlpha,d) }
+                drawCircleAvatar(c, primary.icon, r.left+24*d,r.centerY(),9*d,iconAlpha,d); drawText(c, if(primary.title.isBlank()) "Call" else primary.title, r.left+40*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){ drawText(c, primary.title,r.left+20*d,r.top+32*d,expandedAlpha,22*d,true); drawText(c,primary.subtitle,r.left+20*d,r.top+58*d,expandedAlpha,15*d); if(primary.callDeclineAction!=null)drawButton(c,r.left+20*d,r.bottom-56*d,r.left+105*d,r.bottom-18*d,"Decline",Color.rgb(255,69,58),expandedAlpha,d); if(primary.callAcceptAction!=null)drawButton(c,r.right-105*d,r.bottom-56*d,r.right-20*d,r.bottom-18*d,"Accept",Color.rgb(48,209,88),expandedAlpha,d) }
             }
-            IslandMode.TIMER -> { drawText(c,"◷",r.left+14*d,r.centerY()+6*d,iconAlpha,18*d); drawText(c,primary.title,r.left+38*d,r.centerY()+5*d,iconAlpha,14*d,true); if(expandedAlpha>0){ drawRing(c,r.centerX(),r.top+95*d,58*d,primary.progress,Color.rgb(255,159,10),expandedAlpha,d); drawText(c,primary.title,r.centerX(),r.top+102*d,expandedAlpha,22*d,true,Paint.Align.CENTER); drawButton(c,r.left+24*d,r.bottom-52*d,r.centerX()-8*d,r.bottom-16*d,"Pause",Color.rgb(255,159,10),expandedAlpha,d); drawButton(c,r.centerX()+8*d,r.bottom-52*d,r.right-24*d,r.bottom-16*d,"Cancel",Color.DKGRAY,expandedAlpha,d) } }
+            IslandMode.TIMER -> { drawText(c,"◷",r.left+14*d,r.centerY()+6*d,iconAlpha,18*d); drawText(c,primary.title,r.left+38*d,r.centerY()+5*d,iconAlpha,14*d,true); if(expandedAlpha>0){ drawRing(c,r.centerX(),r.top+95*d,58*d,primary.progress,Color.rgb(255,159,10),expandedAlpha,d); drawText(c,primary.title,r.centerX(),r.top+102*d,expandedAlpha,22*d,true,Paint.Align.CENTER); drawButton(c,r.left+24*d,r.bottom-52*d,r.centerX()-8*d,r.bottom-16*d,if(primary.timerPaused)"Resume" else "Pause",Color.rgb(255,159,10),expandedAlpha,d); drawButton(c,r.centerX()+8*d,r.bottom-52*d,r.right-24*d,r.bottom-16*d,"Cancel",Color.DKGRAY,expandedAlpha,d) } }
             IslandMode.BATTERY -> { drawBattery(c,r.left+12*d,r.centerY(),primary.progress,primary.accent,iconAlpha,d); drawText(c,primary.title,r.left+38*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){drawText(c,primary.subtitle,r.left+20*d,r.top+45*d,expandedAlpha,17*d,true);drawRing(c,r.centerX(),r.centerY()+12*d,62*d,primary.progress,Color.rgb(48,209,88),expandedAlpha,d)}}
             IslandMode.RINGER, IslandMode.FLASHLIGHT, IslandMode.BLUETOOTH, IslandMode.SCREEN_RECORDING, IslandMode.HOTSPOT, IslandMode.MESSAGE -> { drawText(c,iconFor(primary.mode),r.left+14*d,r.centerY()+6*d,iconAlpha,16*d); drawText(c,primary.title,r.left+40*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){drawText(c,primary.subtitle,r.left+20*d,r.top+44*d,expandedAlpha,14*d);drawText(c,primary.body,r.left+20*d,r.top+72*d,expandedAlpha,13*d); if(primary.mode==IslandMode.MESSAGE && primary.replyAction!=null) drawButton(c,r.left+20*d,r.bottom-48*d,r.right-20*d,r.bottom-14*d,"Reply",primary.accent,expandedAlpha,d)}}
         }
@@ -121,7 +122,7 @@ class IslandOverlayView(context: Context) : View(context) {
     private fun drawSecondary(c: Canvas,x:Float,y:Float,radius:Float,e:IslandEvent,d:Float){ paint.color=Color.BLACK; c.drawCircle(x,y,radius,paint); drawText(c,if(e.mode==IslandMode.TIMER) "◷" else "•",x,y+5*d,1f,15*d,true,Paint.Align.CENTER) }
     private fun drawEqualizer(c:Canvas,x:Float,y:Float,color:Int,a:Float,d:Float){ paint.color=color;paint.alpha=(255*a).toInt(); for(i in 0..3){val bh=(6+5*((System.nanoTime()/100_000_000L+i)%3))*d;c.drawRoundRect(x+i*5*d,y-bh/2,x+3*d+i*5*d,y+bh/2,2*d,2*d,paint)};paint.alpha=255 }
     private fun drawProgress(c:Canvas,l:Float,y:Float,r:Float,p:Float,color:Int,a:Float,d:Float){paint.color=Color.DKGRAY;paint.alpha=(255*a).toInt();c.drawRoundRect(l,y,r,y+3*d,2*d,2*d,paint);paint.color=color;c.drawRoundRect(l,y,l+(r-l)*p.coerceIn(0f,1f),y+3*d,2*d,2*d,paint);paint.alpha=255}
-    private fun drawMediaControls(c:Canvas,x:Float,y:Float,a:Float,d:Float){drawText(c,"‹",x-56*d,y+7*d,a,30*d,true,Paint.Align.CENTER);drawText(c,"▶",x,y+5*d,a,22*d,true,Paint.Align.CENTER);drawText(c,"›",x+56*d,y+7*d,a,30*d,true,Paint.Align.CENTER)}
+    private fun drawMediaControls(c:Canvas,x:Float,y:Float,a:Float,d:Float,playing:Boolean){drawText(c,"‹",x-56*d,y+7*d,a,30*d,true,Paint.Align.CENTER);drawText(c,if(playing)"Ⅱ" else "▶",x,y+5*d,a,22*d,true,Paint.Align.CENTER);drawText(c,"›",x+56*d,y+7*d,a,30*d,true,Paint.Align.CENTER)}
     private fun drawCircleAvatar(c:Canvas,b:Bitmap?,x:Float,y:Float,r:Float,a:Float,d:Float){b?.let{c.drawBitmap(it,null,RectF(x-r,y-r,x+r,y+r),paintWithAlpha(a))}?:run{paint.color=Color.DKGRAY;paint.alpha=(255*a).toInt();c.drawCircle(x,y,r,paint);paint.alpha=255}}
     private fun drawBattery(c:Canvas,x:Float,y:Float,p:Float,color:Int,a:Float,d:Float){paint.color=color;paint.alpha=(255*a).toInt();c.drawRoundRect(x,y-6*d,x+22*d,y+6*d,3*d,3*d,paint);paint.alpha=255}
     private fun drawRing(c:Canvas,x:Float,y:Float,r:Float,p:Float,color:Int,a:Float,d:Float){paint.style=Paint.Style.STROKE;paint.strokeWidth=7*d;paint.strokeCap=Paint.Cap.ROUND;paint.color=Color.DKGRAY;paint.alpha=(150*a).toInt();c.drawCircle(x,y,r,paint);paint.color=color;paint.alpha=(255*a).toInt();c.drawArc(x-r,y-r,x+r,y+r,-90f,360f*p.coerceIn(0f,1f),false,paint);paint.alpha=255;paint.style=Paint.Style.FILL}
@@ -160,12 +161,23 @@ class IslandOverlayView(context: Context) : View(context) {
                 val dy=ev.y-downY
                 val wasClick=abs(dy)<45f*resources.displayMetrics.density && abs(vy)<700f
                 if(wasClick){
-                    if(expansion>0.5f && primary.mode==IslandMode.MESSAGE && primary.replyAction!=null && ev.y>height*0.58f){
-                        onReplyRequested?.invoke()
+                    if(expansion>0.5f && ev.y>height*0.64f){
+                        when(primary.mode){
+                            IslandMode.MESSAGE -> if(primary.replyAction!=null)onReplyRequested?.invoke()
+                            IslandMode.MEDIA -> performMediaAction(ev.x)
+                            IslandMode.TIMER -> onTimerAction?.invoke(ev.x<width/2f)
+                            IslandMode.CALL -> {
+                                val action=if(ev.x<width/2f)primary.callDeclineAction else primary.callAcceptAction
+                                try{action?.send()}catch(_:android.app.PendingIntent.CanceledException){}
+                            }
+                            else -> {targetExpansion=0f;expanded=false;animateExpansion()}
+                        }
                     }else if(expansion>0.5f){
                         targetExpansion=0f;expanded=false;haptic.click();animateExpansion()
-                    }else{
+                    }else if(sourceAction!=null){
                         try{sourceAction?.send()}catch(_:android.app.PendingIntent.CanceledException){}
+                    }else{
+                        targetExpansion=1f;expanded=true;haptic.click();animateExpansion()
                     }
                 }else{
                     targetExpansion=if(dy>0f||vy>700f)1f else 0f
@@ -185,6 +197,21 @@ class IslandOverlayView(context: Context) : View(context) {
         }
         return true
     }
+    private fun performMediaAction(x:Float){
+        val controller=primary.mediaController ?: return
+        val center=width/2f
+        val edge=28f*resources.displayMetrics.density
+        try{
+            when{
+                x<center-edge -> controller.transportControls.skipToPrevious()
+                x>center+edge -> controller.transportControls.skipToNext()
+                primary.isPlaying -> controller.transportControls.pause()
+                else -> controller.transportControls.play()
+            }
+        }catch(_:SecurityException){}catch(_:IllegalStateException){}
+        haptic.click()
+    }
+
     private var downTime:Long=0L
     override fun dispatchTouchEvent(event: MotionEvent): Boolean { if(event.actionMasked==MotionEvent.ACTION_DOWN) downTime=System.currentTimeMillis(); return super.dispatchTouchEvent(event) }
 
