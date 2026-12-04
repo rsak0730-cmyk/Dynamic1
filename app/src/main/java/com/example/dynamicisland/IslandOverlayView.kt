@@ -60,7 +60,7 @@ class IslandOverlayView(context: Context) : View(context) {
         activeExpansionSpring = SpringAnimation(this, EXPANSION_PROPERTY).apply {
             spring = SpringForce(targetExpansion).setDampingRatio(0.72f).setStiffness(SpringForce.STIFFNESS_MEDIUM)
             addUpdateListener { _, value, _ -> expansion = value.coerceIn(0f, 1f); invalidate() }
-            addEndListener { _, _, _, canceled ->
+            addEndListener { _, canceled, _, _ ->
                 if (!canceled && targetExpansion <= 0.5f) onWindowExpansionChanged?.invoke(false)
             }
             start()
