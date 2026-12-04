@@ -27,6 +27,7 @@ class DynamicIslandService : Service() {
     private var replyEdit: EditText? = null
     private var pendingReplyAction: Notification.Action? = null
     private var receiverRegistered = false
+    private var expandedWindow = false
     private val timerHandler = Handler(Looper.getMainLooper())
     private var timerRunnable: Runnable? = null
 
@@ -55,10 +56,10 @@ class DynamicIslandService : Service() {
 
     private fun buildOverlay(){
         root=FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT); clipChildren=false; clipToPadding=false }
-        island=IslandOverlayView(this).apply { onReplyRequested={ showReplyInput() } }
+        island=IslandOverlayView(this).apply { onReplyRequested={ showReplyInput() }; onWindowExpansionChanged={ expanded -> runOnMain { resizeOverlay(expanded) } } }
         root.addView(island,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT))
         val lp=WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,dp(330),
+            dp(160),dp(52),
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT
@@ -115,10 +116,20 @@ class DynamicIslandService : Service() {
     fun applyCalibration(){
         if(!::root.isInitialized||!root.isAttachedToWindow)return
         val prefs=getSharedPreferences("calibration",MODE_PRIVATE)
-        val params=wmParams()
-        params.x=dp(prefs.getInt("x",0));params.y=dp(prefs.getInt("y",0))
-        wm.updateViewLayout(root,params)
         island.configure(prefs.getInt("w",100)/100f,prefs.getInt("h",100)/100f,prefs.getInt("radius",28))
+        resizeOverlay(expandedWindow)
+    }
+
+    private fun resizeOverlay(expanded:Boolean){
+        if(!::root.isInitialized||!root.isAttachedToWindow)return
+        expandedWindow=expanded
+        val prefs=getSharedPreferences("calibration",MODE_PRIVATE)
+        val params=wmParams()
+        params.width=if(expanded) minOf(resources.displayMetrics.widthPixels,dp(390)) else dp(160)
+        params.height=if(expanded) dp(330) else dp(52)
+        params.x=dp(prefs.getInt("x",0))
+        params.y=dp(prefs.getInt("y",0))
+        wm.updateViewLayout(root,params)
     }
     private fun removeOverlay(){if(::root.isInitialized&&root.isAttachedToWindow)try{wm.removeView(root)}catch(_:Exception){}}
     private fun runOnMain(block:()->Unit){if(Looper.myLooper()==Looper.getMainLooper())block()else Handler(Looper.getMainLooper()).post(block)}
