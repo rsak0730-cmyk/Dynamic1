@@ -77,7 +77,10 @@ class MediaSessionMonitor(
         }
 
         val pkg = playing.packageName
-        if (callbacks[pkg] == null) {
+        if (callbacks[pkg]?.first?.sessionToken != playing.sessionToken) {
+            callbacks.remove(pkg)?.let { (oldController, oldCallback) ->
+                try { oldController.unregisterCallback(oldCallback) } catch (_: Exception) { }
+            }
             val callback = object : MediaController.Callback() {
                 override fun onMetadataChanged(metadata: MediaMetadata?) = emit(playing)
                 override fun onPlaybackStateChanged(state: android.media.session.PlaybackState?) = refresh()
@@ -108,7 +111,9 @@ class MediaSessionMonitor(
                 progress = (position.toFloat() / duration).coerceIn(0f, 1f),
                 accent = accent,
                 icon = art,
-                sourcePackage = controller.packageName
+                sourcePackage = controller.packageName,
+                mediaController = controller,
+                isPlaying = controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
             )
         )
         lastPackage = controller.packageName
