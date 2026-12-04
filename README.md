@@ -2,6 +2,8 @@
 
 A native Kotlin Android overlay that recreates the interaction model and visual language of a Dynamic-Island-style pill. The project uses a foreground overlay service, custom Canvas rendering, spring animations, notification listener access, active media sessions, battery/ringer/Bluetooth events, calibration controls, and haptics.
 
+The overlay supports live width/height/curvature/position calibration, tap-to-open notifications, inline notification replies when supported, media previous/play-pause/next controls, and timer pause/resume/cancel controls. Its collapsed touch window stays small so it does not block taps across the top of the screen.
+
 ## Build
 
 - JDK 17
