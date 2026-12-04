@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildUi(){
         container=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(24),dp(20),dp(30));setBackgroundColor(Color.BLACK)}
         val scroll=ScrollView(this).apply{addView(container)};setContentView(scroll)
-        text("Dynamic Island",28f,true);text("Android system overlay • calibration + test deck",14f,false,0xFF9E9E9E)
+        text("Dynamic Island",28f,true);text("Android system overlay • calibration + test deck",14f,false,0xFF9E9E9E.toInt())
         status=TextView(this).apply{setTextColor(Color.WHITE);setPadding(0,dp(16),0,dp(10));setTextSize(14f)};container.addView(status)
         button("1 · Allow display over other apps"){if(!Settings.canDrawOverlays(this))startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")))else startOverlay()}
         button("2 · Allow notification access"){startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))}
