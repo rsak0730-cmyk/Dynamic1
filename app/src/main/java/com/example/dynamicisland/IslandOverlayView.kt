@@ -114,7 +114,7 @@ class IslandOverlayView(context: Context) : View(context) {
             }
             IslandMode.TIMER -> { drawText(c,"◷",r.left+14*d,r.centerY()+6*d,iconAlpha,18*d); drawText(c,primary.title,r.left+38*d,r.centerY()+5*d,iconAlpha,14*d,true); if(expandedAlpha>0){ drawRing(c,r.centerX(),r.top+95*d,58*d,primary.progress,Color.rgb(255,159,10),expandedAlpha,d); drawText(c,primary.title,r.centerX(),r.top+102*d,expandedAlpha,22*d,true,Paint.Align.CENTER); drawButton(c,r.left+24*d,r.bottom-52*d,r.centerX()-8*d,r.bottom-16*d,"Pause",Color.rgb(255,159,10),expandedAlpha,d); drawButton(c,r.centerX()+8*d,r.bottom-52*d,r.right-24*d,r.bottom-16*d,"Cancel",Color.DKGRAY,expandedAlpha,d) } }
             IslandMode.BATTERY -> { drawBattery(c,r.left+12*d,r.centerY(),primary.progress,primary.accent,iconAlpha,d); drawText(c,primary.title,r.left+38*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){drawText(c,primary.subtitle,r.left+20*d,r.top+45*d,expandedAlpha,17*d,true);drawRing(c,r.centerX(),r.centerY()+12*d,62*d,primary.progress,Color.rgb(48,209,88),expandedAlpha,d)}}
-            IslandMode.RINGER, IslandMode.FLASHLIGHT, IslandMode.BLUETOOTH, IslandMode.SCREEN_RECORDING, IslandMode.HOTSPOT, IslandMode.MESSAGE -> { drawText(c,iconFor(primary.mode),r.left+14*d,r.centerY()+6*d,iconAlpha,16*d); drawText(c,primary.title,r.left+40*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){drawText(c,primary.subtitle,r.left+20*d,r.top+44*d,expandedAlpha,14*d);drawText(c,primary.body,r.left+20*d,r.top+72*d,expandedAlpha,13*d); if(primary.mode==IslandMode.MESSAGE) drawButton(c,r.left+20*d,r.bottom-48*d,r.right-20*d,r.bottom-14*d,"Reply",primary.accent,expandedAlpha,d)}}
+            IslandMode.RINGER, IslandMode.FLASHLIGHT, IslandMode.BLUETOOTH, IslandMode.SCREEN_RECORDING, IslandMode.HOTSPOT, IslandMode.MESSAGE -> { drawText(c,iconFor(primary.mode),r.left+14*d,r.centerY()+6*d,iconAlpha,16*d); drawText(c,primary.title,r.left+40*d,r.centerY()+5*d,iconAlpha,13*d,true); if(expandedAlpha>0){drawText(c,primary.subtitle,r.left+20*d,r.top+44*d,expandedAlpha,14*d);drawText(c,primary.body,r.left+20*d,r.top+72*d,expandedAlpha,13*d); if(primary.mode==IslandMode.MESSAGE && primary.replyAction!=null) drawButton(c,r.left+20*d,r.bottom-48*d,r.right-20*d,r.bottom-14*d,"Reply",primary.accent,expandedAlpha,d)}}
         }
     }
 
@@ -160,7 +160,7 @@ class IslandOverlayView(context: Context) : View(context) {
                 val dy=ev.y-downY
                 val wasClick=abs(dy)<45f*resources.displayMetrics.density && abs(vy)<700f
                 if(wasClick){
-                    if(expansion>0.5f && primary.mode==IslandMode.MESSAGE && ev.y>height*0.58f){
+                    if(expansion>0.5f && primary.mode==IslandMode.MESSAGE && primary.replyAction!=null && ev.y>height*0.58f){
                         onReplyRequested?.invoke()
                     }else if(expansion>0.5f){
                         targetExpansion=0f;expanded=false;haptic.click();animateExpansion()
