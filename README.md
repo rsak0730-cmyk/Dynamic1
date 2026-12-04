@@ -1,21 +1,33 @@
 # Dynamic Island for Android
 
-A native Kotlin Android overlay that recreates the interaction model and visual language of a Dynamic-Island-style pill. It uses a foreground `TYPE_APPLICATION_OVERLAY` window, custom Canvas rendering, Android DynamicAnimation springs, notification listener access, media sessions, battery/ringer/Bluetooth broadcasts, calibration controls, haptics, and a GitHub Actions APK build.
+A native Kotlin Android overlay that recreates the interaction model and visual language of a Dynamic-Island-style pill. The project uses a foreground overlay service, custom Canvas rendering, spring animations, notification listener access, active media sessions, battery/ringer/Bluetooth events, calibration controls, and haptics.
+
+The overlay supports live width/height/curvature/position calibration, tap-to-open notifications, inline notification replies when supported, media previous/play-pause/next controls, and timer pause/resume/cancel controls. Its collapsed touch window stays small so it does not block taps across the top of the screen.
 
 ## Build
 
-Requires JDK 17. The included `gradlew` bootstraps Gradle 9.6 and runs the Android Gradle Plugin 9.4 build.
+- JDK 17
+- Gradle 8.9 (the included `gradlew` downloads and caches it)
+- Android Gradle Plugin 8.7.3
+
+Build the debug APK:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`
+APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
-## Permissions
+GitHub Actions builds the debug APK on pushes to the main branch and on pull requests targeting main.
 
-The first-run screen links to overlay permission, notification listener access, and battery optimization settings. Notification access is needed for notification interception and media-session discovery.
+## First-run setup
 
-## Important Android platform limits
+1. Install and open the app.
+2. Grant **Display over other apps**.
+3. Grant **Notification access** to enable notification and media-session integration.
+4. Optionally allow notifications and exempt the app from battery optimization if your device aggressively stops background services.
+5. Start Dynamic Island and adjust the X/Y position, width, height, and curvature sliders. Calibration changes apply live.
 
-Android does not expose every iOS-only system event or hardware API. In particular, a third-party app cannot universally intercept another app's private call UI, manipulate the status bar/camera hardware, or toggle the torch from an arbitrary overlay without the appropriate platform API. The project therefore uses public Android APIs and explicit test events for those states.
+## Current Android limitations
+
+Android does not expose every iOS-only system event or hardware API. A third-party app cannot universally intercept another app's private call UI, manipulate the status bar/camera hardware, or toggle the torch from an arbitrary overlay. The project therefore relies on public Android APIs and test events for states that apps cannot observe reliably.

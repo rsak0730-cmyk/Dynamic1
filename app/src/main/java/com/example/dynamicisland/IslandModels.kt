@@ -16,6 +16,11 @@ data class IslandEvent(
     val sourcePackage: String? = null,
     val action: android.app.PendingIntent? = null,
     val replyAction: android.app.Notification.Action? = null,
+    val callAcceptAction: android.app.PendingIntent? = null,
+    val callDeclineAction: android.app.PendingIntent? = null,
+    val mediaController: android.media.session.MediaController? = null,
+    val isPlaying: Boolean = false,
+    val timerPaused: Boolean = false,
     val expiresAt: Long = 0L,
     val secondary: IslandEvent? = null
 )
