@@ -28,6 +28,9 @@ class DynamicIslandService : Service() {
     private var pendingReplyAction: Notification.Action? = null
     private var receiverRegistered = false
     private var expandedWindow = false
+    private var timerEndAt = 0L
+    private var timerRemainingMs = 0L
+    private var timerPaused = false
     private val timerHandler = Handler(Looper.getMainLooper())
     private var timerRunnable: Runnable? = null
 
@@ -37,7 +40,7 @@ class DynamicIslandService : Service() {
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int { intent?.let{ if(it.action=="SYSTEM_EVENT") SystemStateReceiver.event(this,it)?.let{e->manager.publish("system",e)} }; return START_STICKY }
     override fun onBind(intent:Intent?)=null
-    override fun onDestroy(){if(receiverRegistered)try{unregisterReceiver(receiver)}catch(_:Exception){};timerRunnable?.let(timerHandler::removeCallbacks);timerRunnable=null;media.stop();removeReplyInput();removeOverlay();instance=null;started.set(false);super.onDestroy()}
+    override fun onDestroy(){if(receiverRegistered)try{unregisterReceiver(receiver)}catch(_:Exception){};cancelTimer();media.stop();removeReplyInput();removeOverlay();instance=null;started.set(false);super.onDestroy()}
 
     private val receiver=object:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){SystemStateReceiver.event(c,i)?.let{manager.publish("system",it)}}}
     private fun registerReceiver(){
@@ -56,7 +59,7 @@ class DynamicIslandService : Service() {
 
     private fun buildOverlay(){
         root=FrameLayout(this).apply { setBackgroundColor(Color.TRANSPARENT); clipChildren=false; clipToPadding=false }
-        island=IslandOverlayView(this).apply { onReplyRequested={ showReplyInput() }; onWindowExpansionChanged={ expanded -> runOnMain { resizeOverlay(expanded) } } }
+        island=IslandOverlayView(this).apply { onReplyRequested={ showReplyInput() }; onTimerAction={ pause -> if(pause) toggleTimerPause() else cancelTimer() }; onWindowExpansionChanged={ expanded -> runOnMain { resizeOverlay(expanded) } } }
         root.addView(island,FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT))
         val lp=WindowManager.LayoutParams(
             dp(160),dp(52),
@@ -141,15 +144,61 @@ class DynamicIslandService : Service() {
     fun removeNotification(key:String){manager.remove("notification:$key")}
     fun showTest(event:IslandEvent){manager.publish("test",event)}
     fun showTimer(){
+        cancelTimer()
+        timerRemainingMs=60_000L
+        timerEndAt=System.currentTimeMillis()+timerRemainingMs
+        timerPaused=false
+        scheduleTimerTick()
+    }
+
+    fun toggleTimerPause(){
+        if(timerEndAt==0L)return
+        if(timerPaused){
+            timerEndAt=System.currentTimeMillis()+timerRemainingMs
+            timerPaused=false
+            scheduleTimerTick()
+        }else{
+            timerRemainingMs=(timerEndAt-System.currentTimeMillis()).coerceAtLeast(0L)
+            timerPaused=true
+            timerRunnable?.let(timerHandler::removeCallbacks)
+            timerRunnable=null
+            publishTimerEvent(timerRemainingMs)
+        }
+    }
+
+    fun cancelTimer(){
         timerRunnable?.let(timerHandler::removeCallbacks)
-        val end=System.currentTimeMillis()+60000
+        timerRunnable=null
+        timerEndAt=0L
+        timerRemainingMs=0L
+        timerPaused=false
+        if(::manager.isInitialized)manager.remove("timer")
+    }
+
+    private fun scheduleTimerTick(){
+        timerRunnable?.let(timerHandler::removeCallbacks)
         val task=object:Runnable{
             override fun run(){
-                val remain=(end-System.currentTimeMillis()).coerceAtLeast(0)
-                manager.publish("timer",IslandEvent(IslandMode.TIMER,String.format("%02d:%02d",remain/60000,(remain/1000)%60),"Timer",progress=1f-remain/60000f,accent=0xFFFF9F0A.toInt()))
-                if(remain>0)timerHandler.postDelayed(this,250)else{manager.remove("timer");timerRunnable=null}
+                val remaining=(timerEndAt-System.currentTimeMillis()).coerceAtLeast(0L)
+                timerRemainingMs=remaining
+                if(remaining<=0L){cancelTimer();return}
+                publishTimerEvent(remaining)
+                if(!timerPaused)timerHandler.postDelayed(this,250L)
             }
         }
-        timerRunnable=task;timerHandler.post(task)
+        timerRunnable=task
+        timerHandler.post(task)
+    }
+
+    private fun publishTimerEvent(remaining:Long){
+        val seconds=(remaining/1000L).coerceAtLeast(0L)
+        manager.publish("timer",IslandEvent(
+            mode=IslandMode.TIMER,
+            title=String.format("%02d:%02d",seconds/60L,seconds%60L),
+            subtitle=if(timerPaused)"Paused" else "Timer",
+            progress=(1f-remaining/60_000f).coerceIn(0f,1f),
+            accent=0xFFFF9F0A.toInt(),
+            timerPaused=timerPaused
+        ))
     }
 }
