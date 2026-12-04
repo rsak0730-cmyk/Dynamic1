@@ -32,7 +32,7 @@ class DynamicIslandService : Service() {
     private var timerRunnable: Runnable? = null
 
     override fun onCreate() {
-        super.onCreate(); instance=this; haptic=HapticFeedbackHelper(this); wm=getSystemService(WINDOW_SERVICE); manager=IslandStateManager{p,s->runOnMain{island.setState(p,s); updateReplyInput(p)}}; media=MediaSessionMonitor(this){e->if(e!=null)manager.publish("media",e) else manager.remove("media")};
+        super.onCreate(); instance=this; haptic=HapticFeedbackHelper(this); wm=getSystemService(WindowManager::class.java); manager=IslandStateManager{p,s->runOnMain{island.setState(p,s); updateReplyInput(p)}}; media=MediaSessionMonitor(this){e->if(e!=null)manager.publish("media",e) else manager.remove("media")};
         createChannel(); startForeground(44, buildNotification()); buildOverlay(); registerReceiver(); media.start(); started.set(true)
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int { intent?.let{ if(it.action=="SYSTEM_EVENT") SystemStateReceiver.event(this,it)?.let{e->manager.publish("system",e)} }; return START_STICKY }
